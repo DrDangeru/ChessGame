@@ -1,6 +1,9 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 
+export const COMPUTER_ELOS = [700, 1000, 1300, 2000] as const
+export type ComputerElo = (typeof COMPUTER_ELOS)[number]
+
 type Props = {
   connected: boolean
   error: string | null
@@ -39,12 +42,8 @@ export function HomePage({
         <p className="eyebrow">Realtime multiplayer</p>
         <h1>Chess</h1>
         <p className="subtitle">
-          Create a room, share the code, and play. Moves are validated on the server.
+          Create a room, share the code, and play. Or challenge the computer at a chosen strength.
         </p>
-
-        <div className={`status-pill ${connected ? 'ok' : 'bad'}`}>
-          {connected ? 'Connected' : 'Connecting…'}
-        </div>
 
         {error && (
           <div className="banner error" role="alert">
@@ -78,6 +77,23 @@ export function HomePage({
               Join
             </button>
           </form>
+
+          <div className="divider">
+            <span>or play computer</span>
+          </div>
+
+          <div className="elo-grid" role="group" aria-label="Computer difficulty">
+            {COMPUTER_ELOS.map((elo) => (
+              <button
+                key={elo}
+                type="button"
+                className="btn"
+                onClick={() => navigate(`/computer/${elo}`)}
+              >
+                ELO {elo}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
     </div>

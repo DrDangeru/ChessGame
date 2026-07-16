@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { Chessboard } from 'react-chessboard'
 import { Link } from 'react-router-dom'
+import { Confetti } from '../components/Confetti'
 import { PromotionPicker } from '../components/PromotionPicker'
 import { ThemePicker } from '../components/ThemePicker'
 import {
@@ -28,7 +29,6 @@ type PendingPromotion = {
 // particular board position of a chess game.
 type Props = {
   roomId: string
-  connected: boolean
   color: Color | null
   fen: string
   turn: Color
@@ -64,7 +64,6 @@ function statusLabel(
 
 export function GamePage({
   roomId,
-  connected,
   color,
   fen,
   turn,
@@ -78,6 +77,7 @@ export function GamePage({
   onClearError,
 }: Props) {
   const [optionSquares, setOptionSquares] = useState<Record<string, CSSProperties>>({})
+  const [moveFrom, setMoveFrom] = useState<string | null>(null)
   const [pendingPromotion, setPendingPromotion] = useState<PendingPromotion | null>(null)
   const { themeId, setThemeId } = usePieceTheme()
   const { boardThemeId, setBoardThemeId } = useBoardTheme()
@@ -89,6 +89,8 @@ export function GamePage({
 
   useEffect(() => {
     setPendingPromotion(null)
+    setMoveFrom(null)
+    setOptionSquares({})
   }, [fen, turn, status])
 
   const customSquareStyles = useMemo(() => {
@@ -116,18 +118,21 @@ export function GamePage({
     return styles
   }, [optionSquares, lastMove, pendingPromotion])
 
-  function getMoveOptions(square: string) {
+  function showMoveOptions(square: string) {
     if (!myTurn || !color || pendingPromotion) {
       setOptionSquares({})
+      setMoveFrom(null)
       return
     }
     if (!canSelectSquare(square, color)) {
       setOptionSquares({})
+      setMoveFrom(null)
       return
     }
     const moves = getLegalMoves(square)
     if (moves.length === 0) {
       setOptionSquares({})
+      setMoveFrom(null)
       return
     }
     const selected = getPieceAt(square)
@@ -144,25 +149,56 @@ export function GamePage({
     }
     next[square] = { background: 'rgba(255, 213, 79, 0.5)' }
     setOptionSquares(next)
+    setMoveFrom(square)
   }
 
-  function onPieceDrop(sourceSquare: string, targetSquare: string) {
+  function attemptMove(sourceSquare: string, targetSquare: string): boolean {
     if (!myTurn || !color || pendingPromotion) return false
     const piece = getPieceAt(sourceSquare)
     if (!piece || piece.color !== color) return false
-
     if (!isLegalDrop(sourceSquare, targetSquare)) return false
 
     if (piece.type === 'p' && isPromotionRank(piece.color, targetSquare[1])) {
       setPendingPromotion({ from: sourceSquare, to: targetSquare })
       setOptionSquares({})
-      // Snap piece back until the player picks Q/R/B/N and the server FEN updates.
+      setMoveFrom(null)
       return false
     }
 
     onMove(sourceSquare, targetSquare)
     setOptionSquares({})
+    setMoveFrom(null)
     return true
+  }
+
+  function onSquareClick(square: string) {
+    if (!myTurn || !color || pendingPromotion) return
+
+    if (moveFrom) {
+      if (square === moveFrom) {
+        setMoveFrom(null)
+        setOptionSquares({})
+        return
+      }
+      // Legal destination (quiet move, capture, or promotion square).
+      if (optionSquares[square]) {
+        attemptMove(moveFrom, square)
+        return
+      }
+      // Not a legal target — deselect. Own piece can be selected next.
+      setMoveFrom(null)
+      setOptionSquares({})
+      if (canSelectSquare(square, color)) {
+        showMoveOptions(square)
+      }
+      return
+    }
+
+    showMoveOptions(square)
+  }
+
+  function onPieceDrop(sourceSquare: string, targetSquare: string) {
+    return attemptMove(sourceSquare, targetSquare)
   }
 
   function confirmPromotion(piece: PromotionPiece) {
@@ -178,9 +214,14 @@ export function GamePage({
   }
 
   const banner = statusLabel(status, winner, color, opponentJoined)
+  const won =
+    Boolean(color) &&
+    winner === color &&
+    (status === 'checkmate' || status === 'resigned')
 
   return (
     <div className="page game">
+      <Confetti active={won} />
       <header className="game-header">
         <Link to="/" className="back">
           ← Home
@@ -188,9 +229,6 @@ export function GamePage({
         <div className="room-meta">
           <span className="label">Room</span>
           <code className="room-code">{roomId}</code>
-        </div>
-        <div className={`status-pill ${connected ? 'ok' : 'bad'}`}>
-          {connected ? 'Live' : 'Offline'}
         </div>
       </header>
 
@@ -247,8 +285,8 @@ export function GamePage({
           <Chessboard
             position={fen}
             onPieceDrop={onPieceDrop}
-            onSquareClick={getMoveOptions}
-            onPieceDragBegin={(_piece: string, square: string) => getMoveOptions(square)}
+            onSquareClick={onSquareClick}
+            onPieceDragBegin={(_piece: string, square: string) => showMoveOptions(square)}
             boardOrientation={color === 'b' ? 'black' : 'white'}
             arePiecesDraggable={Boolean(myTurn) && !pendingPromotion}
             customPieces={customPieces}

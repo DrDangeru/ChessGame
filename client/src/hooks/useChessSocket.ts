@@ -28,12 +28,14 @@ export function useChessSocket() {
     const ws = new WebSocket(wsUrl())
     wsRef.current = ws
 
-    ws.onopen = () => setConnected(true)
+    ws.onopen = () => {
+      setConnected(true)
+    }
     ws.onclose = () => {
       setConnected(false)
       setOpponentJoined(false)
     }
-    ws.onerror = () => setError('Connection error')
+    // Transport failures are silent; only room/join failures surface as errors.
 
     ws.onmessage = (event) => {
       let msg: ServerMessage
@@ -102,11 +104,9 @@ export function useChessSocket() {
 
   const send = useCallback((message: ClientMessage) => {
     const ws = wsRef.current
-    if (!ws || ws.readyState !== WebSocket.OPEN) {
-      setError('Not connected')
-      return
-    }
-    setError(null)
+    if (!ws || ws.readyState !== WebSocket.OPEN) return
+    // Clear previous room errors when the user retries create/join.
+    if (message.type === 'create' || message.type === 'join') setError(null)
     ws.send(JSON.stringify(message))
   }, [])
 

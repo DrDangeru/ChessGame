@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { Navigate, Route, Routes, useParams } from 'react-router-dom'
 import { useChessSocket } from './hooks/useChessSocket'
+import { ComputerGamePage } from './pages/ComputerGamePage'
 import { GamePage } from './pages/GamePage'
 import { HomePage } from './pages/HomePage'
 
@@ -23,7 +24,6 @@ function GameRoute({
   return (
     <GamePage
       roomId={roomId}
-      connected={socket.connected}
       color={socket.color}
       fen={socket.fen}
       turn={socket.turn}
@@ -58,6 +58,7 @@ export default function App() {
         }
       />
       <Route path="/game/:roomId" element={<GameRoute socket={socket} />} />
+      <Route path="/computer/:elo" element={<ComputerGamePage />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )

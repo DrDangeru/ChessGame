@@ -129,16 +129,17 @@ function pieceSvg(
       width={size}
       height={size}
       className={className}
-      style={style}
+      style={{ overflow: 'visible', display: 'block', ...style }}
       aria-hidden
     >
       {defsFor(prefix, color, material, theme.id)}
       <g
         fill={`url(#${fid})`}
         stroke={material.stroke}
-        strokeWidth={1.5}
+        strokeWidth={1.4}
         strokeLinecap="round"
         strokeLinejoin="round"
+        paintOrder="stroke fill"
       >
         {paths}
       </g>
@@ -158,16 +159,21 @@ const PAWN_PATH = (
   <path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z" />
 )
 
-function knightPaths(stroke: string, accent: string) {
+function knightPaths(stroke: string, _accent: string) {
   return (
     <>
       <path d="M22 10c10.5 1 16.5 8 16 29H15c0-9 10-6.5 8-21" />
-      <path d="M24 18c.38 2.91-5.55 7.37-8 9.28-3.04 2.34-6.84 3.05-7.32 5.72-.44 2.53 2.07 5.84 6.32 5.84 3.04 0 4.84-1.56 5.5-3.5" />
-      <path d="M9.5 25.5a.5.5 0 1 1-1 0 .5.5 0 1 1 1 0z" fill={accent} stroke="none" />
+      <path d="M24 18c.38 2.91-5.55 7.37-8 9-3 2-2.82 4.34-5 4-1.042-.94 1.41-3.04 0-3-1 0 .19 1.23-1 2-1 0-4.003 1-4-4 0-2 6-12 6-12s1.89-1.9 2-3.5c-.73-.994-.5-2-.5-3 1-1 3 2.5 3 2.5h2s.78-1.992 2.5-3c1 0 1 3 1 3" />
       <path
-        d="M14.933 15.75a.5 1.5 30 1 1-.866-.5.5 1.5 30 1 1 .866.5z"
+        d="M9.5 25.5a.5.5 0 1 1-1 0 .5.5 0 1 1 1 0z"
         fill={stroke}
-        stroke="none"
+        stroke={stroke}
+      />
+      <path
+        d="M15 15.5a.5 1.5 0 1 1-1 0 .5 1.5 0 1 1 1 0z"
+        transform="matrix(.866 .5 -.5 .866 9.693 -5.173)"
+        fill={stroke}
+        stroke={stroke}
       />
     </>
   )
@@ -340,6 +346,7 @@ export function createCustomPieces(
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
+          overflow: 'visible',
           filter:
             themeId === 'metal'
               ? 'drop-shadow(0 2px 2px rgba(0,0,0,.45))'
